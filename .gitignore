@@ -1,0 +1,18 @@
+# Folder & cache yang tidak perlu di-upload
+__pycache__/
+*.pyc
+.github/
+.ipynb_checkpoints/
+
+# Notebook, script bantu, dan dokumen laporan
+*.ipynb
+*.docx
+comprees.py
+
+# Dataset mentah / duplikat (jaga privasi & ukuran repo)
+Dataset_Kost_Clean_Transform.xlsx
+Dataset_Kost_Final.xlsx
+Dataset/Dataset_kost.xlsx
+Dataset/Dataset_Kost_Clean_Transform.csv
+Dataset/Dataset_Kost_Final.csv
+Dataset/Fasilitas kost.xlsx
