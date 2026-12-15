@@ -4,10 +4,15 @@ __pycache__/
 .github/
 .ipynb_checkpoints/
 
-# Notebook, script bantu, dan dokumen laporan
-*.ipynb
+# Notebook mentah di root (gunakan versi bersih di folder scripts/) & dokumen lokal
+/*.ipynb
 *.docx
+*.pptx
+*.zip
 comprees.py
+Screenshot_Dashboard_Utama.png
+Link_GitHub.txt
+Link_LinkedIn.txt
 
 # Dataset mentah / duplikat (jaga privasi & ukuran repo)
 Dataset_Kost_Clean_Transform.xlsx
