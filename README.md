@@ -15,21 +15,20 @@ Meskipun properti kost (26 kamar pada 3 blok) mencatat **1.700 transaksi** denga
 
 ## 3. Tools
 - **Python 3.13**, **Pandas**, **NumPy** — pembersihan data, anonimisasi PII, agregasi KPI
-- **Streamlit** & **Plotly** — dashboard interaktif 6 tab dengan filter dinamis & 10 *inline insight cards*
+- **Streamlit** & **Plotly** — dashboard interaktif 5 tab dengan filter dinamis & 9 *inline insight cards* (berbasis persentase & indeks)
 - **GitHub** & **Streamlit Community Cloud** — publikasi kode & deployment web
 
 ## 4. Struktur Dashboard Interaktif
-Dashboard dapat diakses langsung di **https://dashboard-kost.streamlit.app/** dengan 5 KPI Cards, 6 filter sidebar, 15 visualisasi interaktif, dan **10 Insight Cards dinamis** yang tersebar langsung di 6 tab fokus:
-1. **📈 Tren & Musiman** — Tren bulanan, perbandingan tahunan, heatmap musiman *(Insight 1–2)*
-2. **🛏️ Kamar & Fasilitas** — Performa blok × AC, kontras AC vs Non-AC, produktivitas ruang (Rp/m²), pemetaan 26 kamar *(Insight 3–4)*
-3. **🗺️ Demografi & Sewa** — Top 12 provinsi asal, sunburst wilayah & pulau, perbandingan tipe sewa *(Insight 5–6)*
+Dashboard dapat diakses langsung di **https://dashboard-kost.streamlit.app/** dengan 5 KPI Cards, filter sidebar, 15 visualisasi interaktif, dan **9 Insight Cards dinamis** (seluruh metrik finansial disajikan dalam **persentase & indeks** tanpa nominal uang) pada 5 tab fokus:
+1. **📈 Tren & Musiman** — Tren bulanan indeks pendapatan & transaksi, kontribusi tahunan (%), heatmap musiman *(Insight 1–2)*
+2. **🛏️ Kamar & Fasilitas** — Kontribusi blok × AC (%), kontras AC vs Non-AC (%), indeks produktivitas ruang/m², pemetaan 26 kamar *(Insight 3–4)*
+3. **🗺️ Demografi & Sewa** — Top 12 provinsi asal, sunburst wilayah & pulau, perbandingan tipe sewa (%) *(Insight 5–6)*
 4. **🧩 Kapasitas Kamar** — Volume & proporsi (%) Optimal vs Under-capacity vs Overcapacity per blok *(Insight 7)*
-5. **💰 Keuangan & Biaya** — Pendapatan vs biaya vs laba & margin tahunan, 12 komponen biaya, arus kas bulanan *(Insight 8–9)*
-6. **🛡️ Audit & Explorer** — Ringkasan kualitas & privasi data, eksplorasi tabel interaktif, unduh CSV *(Insight 10)*
+5. **📊 Profitabilitas & Biaya** — Indeks pendapatan vs indeks biaya (2019=100) & margin laba (%), struktur 12 komponen biaya (%), tren margin vs rasio biaya bulanan (%) *(Insight 8–9)*
 
 ## 5. Key Insights Utama
-1. **Erosi Margin Laba (+68,4% Biaya Ops):** Rata-rata biaya operasional melonjak dari Rp 8,88 jt/bln (2019) ke Rp 14,96 jt/bln (2026*), menekan margin laba dari **65,5% (2020)** turun ke **43,9% (2026*)**.
-2. **Dominasi Nilai Kamar AC:** Hanya **38,5% unit (10 kamar AC)** menyumbang **60,0% total pendapatan (Rp 1,39 M)**; 4 kamar AC Lantai 2 melampaui gabungan 10 kamar Non-AC Lantai 2.
+1. **Erosi Margin Laba (+68,4% Biaya Ops):** Indeks biaya operasional melonjak **+68,4%** (indeks 100 di 2019 → 168,4 di 2026*), menekan margin laba bersih dari **65,5% (2020)** turun ke **43,9% (2026*)**.
+2. **Dominasi Nilai Kamar AC:** Hanya **38,5% unit (10 kamar AC)** menyumbang **60,0% total pendapatan**; 4 kamar AC Lantai 2 melampaui gabungan 10 kamar Non-AC Lantai 2.
 3. **Beban Utilitas Listrik & Air (64,4%):** Listrik PLN (**45,8%**) dan Air PDAM (**18,6%**) menyedot hampir dua pertiga seluruh biaya operasional.
 4. **Pasar Perantau (91,8%) & Sewa Bulanan (96,7%):** Mayoritas penyewa berasal dari luar Kalsel (**50,8%** Pulau Jawa), sewa bulanan menjadi tulang punggung pendapatan dengan **40,8%** *repeat tenants*.
 5. **Ketimpangan Kapasitas Kamar:** **99,5%** Blok Bawah (kapasitas 3 orang) *under-capacity*, sementara **99,2%** kasus *overcapacity* menumpuk di Lantai 2 & Rumah Sebelah.
