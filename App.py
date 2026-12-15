@@ -60,6 +60,52 @@ st.markdown(
             padding: 0.85rem 1rem;
             border-radius: 12px;
         }
+        .ins-box {
+            background-color: rgba(15, 118, 110, 0.07);
+            border-left: 4px solid #0F766E;
+            padding: 0.85rem 1.05rem;
+            border-radius: 10px;
+            margin: 0.5rem 0 0.9rem 0;
+            font-size: 0.91rem;
+            line-height: 1.5;
+        }
+        .ins-box.navy {
+            background-color: rgba(30, 58, 95, 0.08);
+            border-left-color: #1E3A5F;
+        }
+        .ins-box.amber {
+            background-color: rgba(217, 119, 6, 0.08);
+            border-left-color: #D97706;
+        }
+        .ins-box.coral {
+            background-color: rgba(220, 38, 38, 0.07);
+            border-left-color: #DC2626;
+        }
+        .ins-badge {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 0.14rem 0.5rem;
+            border-radius: 999px;
+            margin-right: 0.45rem;
+            background: rgba(15, 118, 110, 0.16);
+            color: #0F766E;
+        }
+        .ins-box.navy .ins-badge { background: rgba(30, 58, 95, 0.16); color: #1E3A5F; }
+        .ins-box.amber .ins-badge { background: rgba(217, 119, 6, 0.18); color: #B45309; }
+        .ins-box.coral .ins-badge { background: rgba(220, 38, 38, 0.16); color: #B91C1C; }
+        .ins-head {
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 0.3rem;
+        }
+        .ins-action {
+            margin-top: 0.35rem;
+            font-size: 0.87rem;
+            opacity: 0.92;
+        }
     </style>
     """,
     unsafe_allow_html=True,
@@ -150,6 +196,20 @@ def style_fig(fig: go.Figure, height: int = 390, legend_top: bool = True) -> go.
     fig.update_xaxes(showgrid=False)
     fig.update_yaxes(gridcolor="rgba(148, 163, 184, 0.18)")
     return fig
+
+
+def render_insight(badge: str, title: str, body: str, action: str, variant: str = "teal") -> None:
+    cls = f"ins-box {variant}" if variant != "teal" else "ins-box"
+    st.markdown(
+        f"""
+        <div class="{cls}">
+            <div class="ins-head"><span class="ins-badge">{badge}</span>{title}</div>
+            <div>{body}</div>
+            <div class="ins-action"><b>Rekomendasi (Now What):</b> {action}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 # ==============================================================================
@@ -383,15 +443,16 @@ if not is_full_property_scope:
 
 
 # ==============================================================================
-# NAVIGASI TAB UTAMA
+# NAVIGASI TAB UTAMA (6 TAB FOKUS + INSIGHT INLINE DI SETIAP TAB)
 # ==============================================================================
-tab1, tab2, tab3, tab4, tab5 = st.tabs(
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
     [
-        "📈 Ringkasan & Tren",
-        "🛏️ Kamar, Blok & Fasilitas",
-        "🗺️ Demografi & Perilaku",
-        "💰 Keuangan & Biaya Operasional",
-        "🔍 Data Explorer",
+        "📈 Tren & Musiman",
+        "🛏️ Kamar & Fasilitas",
+        "🗺️ Demografi & Sewa",
+        "🧩 Kapasitas Kamar",
+        "💰 Keuangan & Biaya",
+        "🛡️ Audit & Explorer",
     ]
 )
 
@@ -543,6 +604,48 @@ with tab1:
         )
         st.plotly_chart(style_fig(fig_heat, height=340, legend_top=False), width="stretch")
 
+    # Inline Insights Tab 1 (2 Insight dinamis)
+    best_yr_row = yearly.loc[yearly["Pendapatan"].idxmax()]
+    first_yr_row = yearly.iloc[0]
+    growth_to_peak = (
+        (best_yr_row["Pendapatan"] - first_yr_row["Pendapatan"]) / first_yr_row["Pendapatan"] * 100
+        if first_yr_row["Pendapatan"] > 0 else 0
+    )
+    best_m_row = monthly.loc[monthly["Pendapatan"].idxmax()]
+    worst_m_row = monthly.loc[monthly["Pendapatan"].idxmin()]
+
+    m_avg_rev = df.groupby("Bulan_Masuk")["Tagihan"].sum() / df.groupby("Bulan_Masuk")["Tahun_Masuk"].nunique()
+    peak_m_idx = int(m_avg_rev.idxmax())
+    low_m_idx = int(m_avg_rev.idxmin())
+    seasonal_gap = (
+        (m_avg_rev.max() - m_avg_rev.min()) / m_avg_rev.min() * 100
+        if m_avg_rev.min() > 0 else 0
+    )
+
+    ins1_col1, ins1_col2 = st.columns(2)
+    with ins1_col1:
+        render_insight(
+            "Insight 1 • Tren Pertumbuhan",
+            f"Puncak Pendapatan di {int(best_yr_row['Tahun_Masuk'])} ({fmt_rp(best_yr_row['Pendapatan'], short=True)})",
+            f"Pendapatan mencapai rekor tertinggi pada <b>{int(best_yr_row['Tahun_Masuk'])}</b> "
+            f"(<b>{fmt_int(best_yr_row['Transaksi'])} transaksi</b>, naik <b>+{growth_to_peak:.1f}%</b> dibanding tahun awal "
+            f"{int(first_yr_row['Tahun_Masuk'])}), dengan puncak bulanan pada <b>{best_m_row['Tahun_Bulan']}</b> "
+            f"(<b>{fmt_rp(best_m_row['Pendapatan'], short=True)}</b>). Permintaan hunian terbukti kuat dan bertumbuh.",
+            "Pertahankan kesiapan kamar sebelum periode puncak dan lakukan evaluasi tarif berkala agar pertumbuhan permintaan sejalan dengan laba.",
+            variant="navy",
+        )
+    with ins1_col2:
+        render_insight(
+            "Insight 2 • Pola Musiman",
+            f"Gap Musiman {seasonal_gap:.1f}% antara {BULAN_ORDER[peak_m_idx - 1]} vs {BULAN_ORDER[low_m_idx - 1]}",
+            f"Rata-rata pendapatan tertinggi terjadi di <b>{BULAN_ORDER[peak_m_idx - 1]}</b> "
+            f"(<b>{fmt_rp(m_avg_rev.max(), short=True)}/bln</b>), sedangkan terendah di <b>{BULAN_ORDER[low_m_idx - 1]}</b> "
+            f"(<b>{fmt_rp(m_avg_rev.min(), short=True)}/bln</b>; titik terendah historis <b>{worst_m_row['Tahun_Bulan']}</b>: "
+            f"{fmt_rp(worst_m_row['Pendapatan'], short=True)}).",
+            f"Jadwalkan promo diskon masuk dan perawatan besar menjelang periode sepi ({BULAN_ORDER[low_m_idx - 1]}) untuk menjaga okupansi tetap stabil.",
+            variant="amber",
+        )
+
 
 # ==============================================================================
 # TAB 2: PERFORMA KAMAR, BLOK & FASILITAS
@@ -687,6 +790,42 @@ with tab2:
         fig_scatter.update_traces(textposition="top center", textfont=dict(size=9))
         st.plotly_chart(style_fig(fig_scatter, height=560), width="stretch")
 
+    # Inline Insights Tab 2 (2 Insight dinamis)
+    ac_units = df_raw[df_raw["Status_AC_Label"] == "AC"]["Nomor kamar"].nunique()
+    tot_units = max(df_raw["Nomor kamar"].nunique(), 1)
+    ac_df = df[df["Status_AC_Label"] == "AC"]
+    ac_tx_share = (len(ac_df) / total_tx * 100) if total_tx > 0 else 0
+    ac_rev_share = (ac_df["Tagihan"].sum() / total_revenue * 100) if total_revenue > 0 else 0
+
+    top_rm = room_perf.loc[room_perf["Total_Rev_per_m2_Juta"].idxmax()]
+    bot_rm = room_perf.loc[room_perf["Total_Rev_per_m2_Juta"].idxmin()]
+    rm_ratio = (
+        top_rm["Total_Rev_per_m2_Juta"] / bot_rm["Total_Rev_per_m2_Juta"]
+        if bot_rm["Total_Rev_per_m2_Juta"] > 0 else 1.0
+    )
+
+    ins2_col1, ins2_col2 = st.columns(2)
+    with ins2_col1:
+        render_insight(
+            "Insight 3 • Dominasi Kamar AC",
+            f"Hanya {ac_units/tot_units*100:.1f}% Unit (AC) Menyumbang {ac_rev_share:.1f}% Pendapatan",
+            f"Meski kamar AC hanya berjumlah <b>{ac_units} dari {tot_units} kamar</b> dengan <b>{ac_tx_share:.1f}%</b> volume transaksi, "
+            f"kontribusi pendapatannya mencapai <b>{ac_rev_share:.1f}%</b> (<b>{fmt_rp(ac_df['Tagihan'].sum(), short=True)}</b>) "
+            f"karena tarif AC hampir 2× lipat Non-AC.",
+            "Prioritaskan preventive maintenance unit AC agar bebas downtime dan konversi bertahap kamar Non-AC terlaris di Lantai 2 & Rumah Sebelah menjadi AC.",
+            variant="navy",
+        )
+    with ins2_col2:
+        render_insight(
+            "Insight 4 • Kesenjangan Ruang",
+            f"Produktivitas Kamar {top_rm['Nomor kamar']} ({top_rm['Total_Rev_per_m2_Juta']:.2f} jt/m²) = {rm_ratio:.1f}× Kamar {bot_rm['Nomor kamar']}",
+            f"Kamar paling produktif adalah <b>{top_rm['Nomor kamar']} ({top_rm['Status_AC_Label']})</b> sebesar "
+            f"<b>Rp {top_rm['Total_Rev_per_m2_Juta']:.2f} jt/m²</b>, berbanding jauh dengan kamar terendah "
+            f"<b>{bot_rm['Nomor kamar']} ({bot_rm['Status_AC_Label']})</b> sebesar <b>Rp {bot_rm['Total_Rev_per_m2_Juta']:.2f} jt/m²</b>.",
+            f"Audit kondisi fisik dan daya tarik kamar kuadran bawah (seperti {bot_rm['Nomor kamar']}) untuk renovasi ringan atau upgrade fasilitas.",
+            variant="teal",
+        )
+
     with st.expander("📋 Lihat Tabel Ringkas Performa Semua Kamar"):
         t_room = room_perf.sort_values("Total_Pendapatan", ascending=False)[
             [
@@ -701,10 +840,10 @@ with tab2:
 
 
 # ==============================================================================
-# TAB 3: DEMOGRAFI & PERILAKU PENGHUNI
+# TAB 3: DEMOGRAFI & TIPE SEWA
 # ==============================================================================
 with tab3:
-    st.subheader("Sebaran Geografis, Tipe Sewa & Kepatuhan Kapasitas Kamar")
+    st.subheader("Sebaran Geografis Penghuni & Preferensi Tipe Sewa")
 
     g1, g2 = st.columns([1.2, 1.0])
 
@@ -755,10 +894,9 @@ with tab3:
         fig_sun.update_traces(textinfo="label+percent parent")
         st.plotly_chart(style_fig(fig_sun, height=430, legend_top=False), width="stretch")
 
-    b1, b2 = st.columns(2)
-
-    # 10. Tipe Sewa: Transaksi vs Pendapatan
-    with b1:
+    # 10. Tipe Sewa: Transaksi vs Pendapatan + Insight cards samping-sampingan
+    s_col1, s_col2 = st.columns([1.25, 1.0])
+    with s_col1:
         sewa_df = (
             df.groupby("Tipe_Sewa", as_index=False)
             .agg(Transaksi=("No", "count"), Pendapatan=("Tagihan", "sum"), Avg_Durasi=("Durasi_Hari", "mean"))
@@ -791,12 +929,51 @@ with tab3:
             barmode="group",
             title="10. Tipe Sewa: Porsi Transaksi vs Kontribusi Pendapatan",
             yaxis_title="Persentase (%)",
-            yaxis=dict(range=[0, 112]),
+            yaxis=dict(range=[0, 114]),
         )
-        st.plotly_chart(style_fig(fig_sewa, height=370), width="stretch")
+        st.plotly_chart(style_fig(fig_sewa, height=380), width="stretch")
 
-    # 11. Status Kapasitas Kamar per Blok
-    with b2:
+    with s_col2:
+        luar_pct = (df["Segmentasi_Wilayah"].eq("Luar Kalsel").sum() / total_tx * 100) if total_tx > 0 else 0
+        jawa_pct = (df["Pulau_Asal"].eq("Jawa").sum() / total_tx * 100) if total_tx > 0 else 0
+        top_p_name = df["Provinsi_Asal"].value_counts().idxmax()
+        top_p_cnt = int(df["Provinsi_Asal"].value_counts().max())
+
+        bul_df = df[df["Tipe_Sewa"] == "Bulanan"]
+        bul_tx_pct = (len(bul_df) / total_tx * 100) if total_tx > 0 else 0
+        bul_rev_pct = (bul_df["Tagihan"].sum() / total_revenue * 100) if total_revenue > 0 else 0
+        uniq_p = max(df["Penghuni_ID"].nunique(), 1)
+        rep_p = int((df["Penghuni_ID"].value_counts() > 1).sum())
+        rep_pct = rep_p / uniq_p * 100
+
+        render_insight(
+            "Insight 5 • Pasar Perantau",
+            f"{luar_pct:.1f}% Penghuni Perantau Luar Kalsel ({jawa_pct:.1f}% Pulau Jawa)",
+            f"Mayoritas penghuni berasal dari luar daerah dengan provinsi tertinggi <b>{top_p_name}</b> "
+            f"(<b>{fmt_int(top_p_cnt)} transaksi</b>), menunjukkan profil utama pekerja proyek dan mahasiswa rantau.",
+            "Fokuskan iklan & listing di platform pencari kost online (Mamikos, Google Maps, media sosial) yang mudah ditemukan pendatang luar daerah.",
+            variant="teal",
+        )
+        render_insight(
+            "Insight 6 • Stabilitas Sewa & Retensi",
+            f"Sewa Bulanan = {bul_rev_pct:.1f}% Pendapatan & {rep_pct:.1f}% Repeat Tenants",
+            f"Skema <b>Bulanan</b> mencakup <b>{bul_tx_pct:.1f}%</b> transaksi tetapi menyumbang <b>{bul_rev_pct:.1f}%</b> pendapatan "
+            f"(<b>{fmt_rp(bul_df['Tagihan'].sum(), short=True)}</b>), didukung <b>{fmt_int(rep_p)} dari {fmt_int(uniq_p)}</b> penyewa unik yang memperpanjang/kembali menyewa.",
+            "Tawarkan diskon paket sewa 3–6 bulan untuk mengunci loyalitas repeat tenants dan menjaga arus kas bulanan tetap stabil.",
+            variant="navy",
+        )
+
+
+# ==============================================================================
+# TAB 4: UTILISASI & KAPASITAS KAMAR
+# ==============================================================================
+with tab4:
+    st.subheader("Evaluasi Kepatuhan & Utilisasi Kapasitas Kamar per Blok")
+
+    cap_c1, cap_c2 = st.columns(2)
+
+    # 11. Status Kapasitas Kamar per Blok (Jumlah Transaksi)
+    with cap_c1:
         cap_df = (
             df.groupby(["Blok", "Status_Kapasitas"], as_index=False)
             .agg(Transaksi=("No", "count"))
@@ -813,17 +990,68 @@ with tab3:
                 "Under-capacity": PALETTE["sky"],
                 "Overcapacity": PALETTE["coral"],
             },
-            title="11. Distribusi Status Kapasitas Kamar per Blok",
+            title="11. Volume Transaksi per Status Kapasitas di Tiap Blok",
             labels={"Transaksi": "Jumlah Transaksi", "Status_Kapasitas": "Status Kapasitas"},
         )
         fig_cap.update_traces(textposition="inside")
-        st.plotly_chart(style_fig(fig_cap, height=370), width="stretch")
+        st.plotly_chart(style_fig(fig_cap, height=390), width="stretch")
+
+    # 12. Proporsi 100% Status Kapasitas per Blok
+    with cap_c2:
+        cap_pct_df = cap_df.copy()
+        cap_pct_df["Persen"] = cap_pct_df.groupby("Blok")["Transaksi"].transform(lambda s: s / s.sum() * 100)
+        fig_cap_pct = px.bar(
+            cap_pct_df,
+            y="Blok",
+            x="Persen",
+            color="Status_Kapasitas",
+            orientation="h",
+            barmode="stack",
+            text=cap_pct_df["Persen"].map(lambda x: f"{x:.1f}%" if x >= 5 else ""),
+            color_discrete_map={
+                "Optimal": PALETTE["emerald"],
+                "Under-capacity": PALETTE["sky"],
+                "Overcapacity": PALETTE["coral"],
+            },
+            title="12. Proporsi (%) Status Kapasitas Kamar per Blok",
+            labels={"Persen": "Persentase (%)", "Status_Kapasitas": "Status Kapasitas"},
+        )
+        fig_cap_pct.update_traces(textposition="inside")
+        fig_cap_pct.update_xaxes(range=[0, 100])
+        st.plotly_chart(style_fig(fig_cap_pct, height=390), width="stretch")
+
+    # Inline Insight Tab 4
+    overcap_cnt = int(df["Melebihi_Kapasitas"].sum())
+    overcap_pct = (overcap_cnt / total_tx * 100) if total_tx > 0 else 0
+    undercap_cnt = int((df["Status_Kapasitas"] == "Under-capacity").sum())
+    undercap_pct = (undercap_cnt / total_tx * 100) if total_tx > 0 else 0
+
+    bawah_df = df[df["Blok"] == "Bawah"]
+    bawah_under_pct = (
+        (bawah_df["Status_Kapasitas"] == "Under-capacity").mean() * 100
+        if not bawah_df.empty else 0
+    )
+    over_lt2_rs_pct = (
+        df[df["Melebihi_Kapasitas"] & df["Blok"].isin(["Lantai 2", "Rumah sebelah"])].shape[0] / overcap_cnt * 100
+        if overcap_cnt > 0 else 0
+    )
+
+    render_insight(
+        "Insight 7 • Ketimpangan Kapasitas",
+        f"{bawah_under_pct:.1f}% Blok Bawah Under-capacity vs {over_lt2_rs_pct:.1f}% Overcapacity di Lt. 2 & Rumah Sebelah",
+        f"Secara total terdapat <b>{fmt_int(undercap_cnt)} transaksi ({undercap_pct:.1f}%) Under-capacity</b> dan "
+        f"<b>{fmt_int(overcap_cnt)} transaksi ({overcap_pct:.1f}%) Overcapacity</b>. Kamar besar Blok Bawah (kapasitas 3 orang) "
+        f"hampir seluruhnya dihuni di bawah kapasitas, sedangkan kepadatan berlebih menumpuk di kamar kecil Lantai 2 & Rumah Sebelah "
+        f"yang mempercepat keausan fasilitas serta konsumsi listrik/air.",
+        "Buka paket sharing room resmi untuk Blok Bawah agar aset ruang besar termonetisasi optimal, dan tegakkan penagihan Biaya Tambah Penghuni pada setiap kasus overcapacity.",
+        variant="amber",
+    )
 
 
 # ==============================================================================
-# TAB 4: KEUANGAN & BIAYA OPERASIONAL
+# TAB 5: KEUANGAN & BIAYA OPERASIONAL
 # ==============================================================================
-with tab4:
+with tab5:
     st.subheader("Analisis Profitabilitas: Pendapatan Kotor vs Biaya Operasional")
 
     if ops is None or ops.empty:
@@ -899,7 +1127,7 @@ with tab4:
         )
         fig_fin.update_layout(
             barmode="group",
-            title="12. Kinerja Keuangan Tahunan: Pendapatan, Biaya Operasional, Laba Bersih & Margin (*2026 = 6 bln)",
+            title="13. Kinerja Keuangan Tahunan: Pendapatan, Biaya Operasional, Laba Bersih & Margin (*2026 = 6 bln)",
         )
         fig_fin.update_yaxes(title_text="Nilai (Juta Rp)", secondary_y=False)
         fig_fin.update_yaxes(title_text="Margin Laba (%)", secondary_y=True, range=[0, 100], showgrid=False)
@@ -929,7 +1157,7 @@ with tab4:
                 text=cost_sum.apply(lambda r: f"Rp {r['Total_Juta']:.1f} jt ({r['Pct']:.1f}%)", axis=1),
                 color="Total_Juta",
                 color_continuous_scale="OrRd",
-                title="13. Struktur 12 Komponen Biaya Operasional",
+                title="14. Struktur 12 Komponen Biaya Operasional",
                 labels={"Total_Juta": "Total Biaya (Juta Rp)", "Komponen": "Komponen Biaya"},
             )
             fig_cost.update_traces(textposition="outside")
@@ -983,24 +1211,72 @@ with tab4:
                 )
             )
             fig_cf.update_layout(
-                title="14. Tren Arus Kas Bulanan (Pendapatan vs Biaya vs Laba)",
+                title="15. Tren Arus Kas Bulanan (Pendapatan vs Biaya vs Laba)",
                 yaxis_title="Nilai (Juta Rp)",
                 xaxis_title="Bulan",
             )
             st.plotly_chart(style_fig(fig_cf, height=430), width="stretch")
 
+        # Inline Insights Tab 5 (2 Insight keuangan dinamis)
+        ops_by_yr_avg = ops.groupby("Tahun")["Total_Biaya"].mean()
+        f_yr, l_yr = int(ops_by_yr_avg.index.min()), int(ops_by_yr_avg.index.max())
+        f_avg, l_avg = ops_by_yr_avg.iloc[0], ops_by_yr_avg.iloc[-1]
+        c_growth = ((l_avg - f_avg) / f_avg * 100) if f_avg > 0 else 0
+        max_m_row = fin_yr.loc[fin_yr["Margin_Pct"].idxmax()]
+        last_m_row = fin_yr.iloc[-1]
+
+        pln_sum = ops["Listrik_Pln"].sum()
+        pdam_sum = ops["Air_Pdam"].sum()
+        tot_ops_sel = max(ops["Total_Biaya"].sum(), 1)
+        pln_pct = pln_sum / tot_ops_sel * 100
+        pdam_pct = pdam_sum / tot_ops_sel * 100
+
+        ins5_col1, ins5_col2 = st.columns(2)
+        with ins5_col1:
+            render_insight(
+                "Insight 8 • Erosi Margin Laba",
+                f"Biaya Ops Naik +{c_growth:.1f}% ({f_yr}→{l_yr}), Margin Turun {max_m_row['Margin_Pct']:.1f}% → {last_m_row['Margin_Pct']:.1f}%",
+                f"Rata-rata biaya operasional bulanan melonjak dari <b>{fmt_rp(f_avg, short=True)}/bln</b> ({f_yr}) menjadi "
+                f"<b>{fmt_rp(l_avg, short=True)}/bln</b> ({l_yr}). Tanpa penyesuaian tarif sewa, margin laba tergerus tajam dan "
+                f"berisiko turun di bawah 40% meski kamar tetap ramai.",
+                "Lakukan penyesuaian tarif sewa bertahap 5–10% untuk penyewa baru dan kendalikan komponen biaya variabel.",
+                variant="coral",
+            )
+        with ins5_col2:
+            render_insight(
+                "Insight 9 • Dominasi Utilitas",
+                f"Listrik PLN ({pln_pct:.1f}%) & Air PDAM ({pdam_pct:.1f}%) = {pln_pct + pdam_pct:.1f}% Total Beban",
+                f"Dua pos utilitas menyedot <b>{fmt_rp(pln_sum + pdam_sum, short=True)}</b> (<b>{pln_pct + pdam_pct:.1f}%</b>) "
+                f"dari seluruh 12 komponen biaya operasional karena skema tarif all-in tanpa batas pemakaian listrik AC.",
+                "Terapkan token listrik prabayar terpisah pada kamar AC dan jadwalkan servis AC rutin setiap 3 bulan agar konsumsi daya lebih hemat.",
+                variant="coral",
+            )
+
 
 # ==============================================================================
-# TAB 5: DATA EXPLORER & AUDIT KUALITAS DATA
+# TAB 6: AUDIT KUALITAS DATA & DATA EXPLORER
 # ==============================================================================
-with tab5:
+with tab6:
     # Audit Kualitas Data
     st.subheader("🛡️ Ringkasan Kualitas & Privasi Dataset")
+    no_id_cnt = int(df["Jenis_Identitas"].astype(str).str.contains("Tidak", case=False, na=False).sum()) if "Jenis_Identitas" in df.columns else 0
+    no_id_pct = (no_id_cnt / total_tx * 100) if total_tx > 0 else 0
+
     q1, q2, q3, q4 = st.columns(4)
-    q1.metric("Missing Values", "0", "100% Lengkap")
+    q1.metric("Missing Values (Clean)", "0", "100% Lengkap")
     q2.metric("Privasi PII", "Aman", "Nama → Penghuni_ID")
-    q3.metric("Duplikat Kandidat", fmt_int(int(df["Duplikat_Kandidat"].sum())), "Ditandai untuk audit")
-    q4.metric("Wilayah Terpetakan", f"{(1 - df['Provinsi_Asal'].eq('Tidak Teridentifikasi').mean())*100:.2f}%", "Hanya 5 baris tak teridentifikasi")
+    q3.metric("Duplikat Kandidat", fmt_int(int(df["Duplikat_Kandidat"].sum())), "Dapat difilter di sidebar")
+    q4.metric("Tanpa Identitas (Mentah)", f"{no_id_pct:.1f}%", f"{fmt_int(no_id_cnt)} transaksi tanpa NIK/SIM")
+
+    render_insight(
+        "Insight 10 • Tata Kelola & Blind Spot Data",
+        f"Privasi 100% Teranonimisasi, Namun {no_id_pct:.1f}% Transaksi Mentah Tanpa Identitas (NIK/SIM)",
+        f"Seluruh data analisis telah bersih (<b>0 missing values</b>, <b>99,7%</b> wilayah terpetakan) dan aman secara privasi. "
+        f"Namun, temuan <b>{fmt_int(no_id_cnt)} transaksi tanpa NIK/SIM</b> serta <b>{fmt_int(int(df['Duplikat_Kandidat'].sum()))} kandidat duplikat</b> "
+        f"menunjukkan pencatatan manual masih menciptakan blind spot pengelolaan pelanggan berulang.",
+        "Digitalisasi formulir check-in dengan kewajiban unggah identitas (terenkripsi untuk privasi) dan validasi kode kamar baku.",
+        variant="teal",
+    )
 
     st.divider()
 
